@@ -19,3 +19,4 @@ def test_export_validation_dialog_keeps_messages(qtbot):
 
     assert dialog.errors == ["missing address"]
     assert dialog.warnings == ["cdb export experimental"]
+    assert dialog.message_label.text() == "1 errors, 1 warnings"
