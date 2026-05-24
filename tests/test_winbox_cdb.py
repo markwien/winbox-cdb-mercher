@@ -185,6 +185,23 @@ def test_writer_output_reparses_and_roundtrips_safely(tmp_path):
     assert second_out.read_bytes() == original
 
 
+def test_writer_merges_records_from_multiple_cdb_imports(tmp_path):
+    first = tmp_path / "first.cdb"
+    second = tmp_path / "second.cdb"
+    first.write_bytes(MAGIC + record((0x0001, "10.0.0.1"), (0x0004, "First")))
+    second.write_bytes(MAGIC + record((0x0001, "10.0.0.2"), (0x0004, "Second")))
+    out = tmp_path / "merged.cdb"
+
+    WinboxCdbWriter().write_merged_roundtrip(
+        out,
+        [WinboxCdbReader().read(first), WinboxCdbReader().read(second)],
+    )
+
+    merged = WinboxCdbReader().read(out)
+    assert [entry.name for entry in merged.entries] == ["First", "Second"]
+    assert [entry.address for entry in merged.entries] == ["10.0.0.1", "10.0.0.2"]
+
+
 def test_reader_warns_for_non_m2_records(tmp_path):
     path = tmp_path / "Addresses.cdb"
     path.write_bytes(MAGIC + raw_record(b"ZZ\x01\x00\x04test"))
