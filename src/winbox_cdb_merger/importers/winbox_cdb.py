@@ -21,6 +21,12 @@ class CdbRecord:
 
 
 @dataclass(frozen=True)
+class FieldParseResult:
+    fields: dict[int, str]
+    warnings: list[str]
+
+
+@dataclass(frozen=True)
 class CdbReadResult:
     source: Path
     entries: list[RouterEntry]
@@ -35,6 +41,13 @@ class WinboxCdbReader:
     FIELD_PASSWORD = 0x0003
     FIELD_NAME = 0x0004
     FIELD_GROUP = 0x0006
+    ROUTER_FIELD_IDS = {
+        FIELD_ADDRESS,
+        FIELD_USERNAME,
+        FIELD_PASSWORD,
+        FIELD_NAME,
+        FIELD_GROUP,
+    }
 
     def read(self, path: Path) -> CdbReadResult:
         data = path.read_bytes()
@@ -64,7 +77,19 @@ class WinboxCdbReader:
                 break
             raw = data[offset : offset + size]
             offset += size
-            fields = self._parse_fields(raw)
+            if not raw.startswith(b"M2"):
+                warnings.append(
+                    f"Unsupported CDB record at offset {record_start}: expected M2 marker"
+                )
+            parsed_fields = self._parse_fields(raw, record_start)
+            fields = parsed_fields.fields
+            warnings.extend(parsed_fields.warnings)
+            if raw.startswith(b"M2") and not any(
+                field_id in self.ROUTER_FIELD_IDS for field_id in fields
+            ):
+                warnings.append(
+                    f"CDB record at offset {record_start} has no recognized router fields"
+                )
             records.append(CdbRecord(raw=raw, fields=fields))
             entry = RouterEntry(
                 name=fields.get(self.FIELD_NAME, ""),
@@ -84,8 +109,9 @@ class WinboxCdbReader:
             trailing_bytes=trailing_bytes,
         )
 
-    def _parse_fields(self, raw: bytes) -> dict[int, str]:
+    def _parse_fields(self, raw: bytes, record_offset: int) -> FieldParseResult:
         fields: dict[int, str] = {}
+        warnings: list[str] = []
         index = 2 if raw.startswith(b"M2") else 0
         while index + 3 <= len(raw):
             field_id = int.from_bytes(raw[index : index + 2], "little")
@@ -95,6 +121,7 @@ class WinboxCdbReader:
                 start = index + 5
                 end = start + length
                 if end <= len(raw) and self._is_printable(value_bytes := raw[start:end]):
+                    self._warn_unknown_field(field_id, record_offset, index, warnings)
                     fields[field_id] = value_bytes.decode("utf-8", errors="replace")
                     index = end
                     continue
@@ -107,11 +134,25 @@ class WinboxCdbReader:
                 continue
             value_bytes = raw[start:end]
             if self._is_printable(value_bytes):
+                self._warn_unknown_field(field_id, record_offset, index, warnings)
                 fields[field_id] = value_bytes.decode("utf-8", errors="replace")
                 index = end
             else:
                 index += 1
-        return fields
+        return FieldParseResult(fields=fields, warnings=warnings)
+
+    def _warn_unknown_field(
+        self,
+        field_id: int,
+        record_offset: int,
+        field_offset: int,
+        warnings: list[str],
+    ) -> None:
+        if field_id in self.ROUTER_FIELD_IDS:
+            return
+        warnings.append(
+            f"Unknown CDB field 0x{field_id:04x} at record offset {record_offset}, byte {field_offset}"
+        )
 
     def _is_printable(self, value: bytes) -> bool:
         return bool(value) and all(32 <= byte <= 126 for byte in value)

@@ -5,6 +5,7 @@ import pytest
 
 from winbox_cdb_merger.exporters.winbox_cdb import WinboxCdbWriter
 from winbox_cdb_merger.importers.winbox_cdb import UnsupportedCdbError, WinboxCdbReader
+from winbox_cdb_merger.services.backup_service import BackupService
 
 
 MAGIC = bytes.fromhex("0df01dc0")
@@ -19,6 +20,10 @@ def record(*fields: tuple[int, str]) -> bytes:
         body.append(len(encoded))
         body.extend(encoded)
     return struct.pack("<I", len(body)) + bytes(body)
+
+
+def raw_record(body: bytes) -> bytes:
+    return struct.pack("<I", len(body)) + body
 
 
 def typed_record(*fields: tuple[int, str]) -> bytes:
@@ -110,6 +115,61 @@ def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
     WinboxCdbWriter().write_roundtrip(out, parsed)
 
     assert out.read_bytes() == original
+
+
+def test_writer_backs_up_existing_destination_before_roundtrip_write(tmp_path):
+    source = tmp_path / "Addresses.cdb"
+    original = MAGIC + record((0x0001, "router.example.test"), (0x0004, "Edge"))
+    source.write_bytes(original)
+    parsed = WinboxCdbReader().read(source)
+    out = tmp_path / "out.cdb"
+    out.write_bytes(b"previous")
+
+    backup = WinboxCdbWriter(
+        backup_service=BackupService(clock=lambda: "20260524-120000")
+    ).write_roundtrip(out, parsed)
+
+    assert backup == tmp_path / "out.cdb.20260524-120000.bak"
+    assert backup.read_bytes() == b"previous"
+    assert out.read_bytes() == original
+
+
+def test_writer_output_reparses_and_roundtrips_safely(tmp_path):
+    source = tmp_path / "Addresses.cdb"
+    original = MAGIC + record((0x0001, "router.example.test"), (0x0004, "Edge")) + b"xy"
+    source.write_bytes(original)
+    parsed = WinboxCdbReader().read(source)
+    out = tmp_path / "out.cdb"
+    second_out = tmp_path / "second.cdb"
+
+    WinboxCdbWriter().write_roundtrip(out, parsed)
+    reparsed = WinboxCdbReader().read(out)
+    WinboxCdbWriter().write_roundtrip(second_out, reparsed)
+
+    assert out.read_bytes() == original
+    assert second_out.read_bytes() == original
+
+
+def test_reader_warns_for_non_m2_records(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(MAGIC + raw_record(b"ZZ\x01\x00\x04test"))
+
+    result = WinboxCdbReader().read(path)
+
+    assert result.records[0].raw.startswith(b"ZZ")
+    assert result.warnings == ["Unsupported CDB record at offset 4: expected M2 marker"]
+
+
+def test_reader_warns_for_unknown_field_without_leaking_value(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    unknown_value = "safe-secret-placeholder"
+    path.write_bytes(MAGIC + record((0x0001, "router.example.test"), (0x1234, unknown_value)))
+
+    result = WinboxCdbReader().read(path)
+
+    assert any("Unknown CDB field 0x1234" in warning for warning in result.warnings)
+    assert all(unknown_value not in warning for warning in result.warnings)
+    assert result.records[0].raw.startswith(b"M2")
 
 
 @pytest.mark.parametrize("trailing", [b"x", b"xy", b"xyz"])
