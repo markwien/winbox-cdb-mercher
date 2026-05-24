@@ -19,6 +19,27 @@ def test_path_discovery_uses_environment_and_home_without_hardcoded_user(monkeyp
     assert all("<user>" not in str(path) for path in result.candidates)
 
 
+def test_path_discovery_uses_home_directory_name_for_wine_user(monkeypatch, tmp_path):
+    home = tmp_path / "homeuser"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setenv("USER", "wronguser")
+
+    expected = (
+        home
+        / ".wine"
+        / "drive_c"
+        / "users"
+        / "homeuser"
+        / "AppData"
+        / "Roaming"
+        / "MikroTik"
+        / "Winbox"
+        / "Addresses.cdb"
+    )
+
+    assert expected in PathDiscovery().candidate_paths()
+
+
 def test_backup_service_creates_timestamped_backup(tmp_path):
     source = tmp_path / "Addresses.cdb"
     source.write_bytes(b"original")

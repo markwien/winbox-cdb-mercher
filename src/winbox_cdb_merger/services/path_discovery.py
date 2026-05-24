@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import getpass
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,7 @@ class PathDiscovery:
     def candidate_paths(self) -> list[Path]:
         home = Path.home()
         paths: list[Path] = []
+        wine_user = self._wine_user(home)
 
         appdata = os.environ.get("APPDATA")
         if appdata:
@@ -37,26 +39,29 @@ class PathDiscovery:
                 / "Addresses.cdb"
             )
 
-        paths.extend(
-            [
-                home / ".local" / "share" / "MikroTik" / "WinBox" / "Addresses.cdb",
+        paths.append(home / ".local" / "share" / "MikroTik" / "WinBox" / "Addresses.cdb")
+
+        if wine_user:
+            paths.append(
                 home
                 / ".wine"
                 / "drive_c"
                 / "users"
-                / os.environ.get("USER", "")
+                / wine_user
                 / "AppData"
                 / "Roaming"
                 / "MikroTik"
                 / "Winbox"
-                / "Addresses.cdb",
-                home
-                / "Library"
-                / "Application Support"
-                / "MikroTik"
-                / "WinBox"
-                / "Addresses.cdb",
-            ]
+                / "Addresses.cdb"
+            )
+
+        paths.append(
+            home
+            / "Library"
+            / "Application Support"
+            / "MikroTik"
+            / "WinBox"
+            / "Addresses.cdb"
         )
 
         crossover = home / "Library" / "Application Support" / "CrossOver" / "Bottles"
@@ -66,3 +71,15 @@ class PathDiscovery:
             )
 
         return list(dict.fromkeys(paths))
+
+    def _wine_user(self, home: Path) -> str | None:
+        for candidate in (home.name, self._getpass_user(), os.environ.get("USER")):
+            if candidate:
+                return candidate
+        return None
+
+    def _getpass_user(self) -> str | None:
+        try:
+            return getpass.getuser()
+        except (OSError, KeyError):
+            return None
