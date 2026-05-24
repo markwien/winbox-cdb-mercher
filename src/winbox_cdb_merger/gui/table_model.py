@@ -21,6 +21,19 @@ class RouterTableModel(QAbstractTableModel):
         self.entries.extend(entries)
         self.endInsertRows()
 
+    def set_entries(self, entries: list[RouterEntry]) -> None:
+        self.beginResetModel()
+        self.entries = list(entries)
+        self.endResetModel()
+
+    def remove_rows(self, rows: list[int]) -> None:
+        for row in sorted(set(rows), reverse=True):
+            if not 0 <= row < len(self.entries):
+                continue
+            self.beginRemoveRows(QModelIndex(), row, row)
+            del self.entries[row]
+            self.endRemoveRows()
+
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 0 if parent.isValid() else len(self.entries)
 
