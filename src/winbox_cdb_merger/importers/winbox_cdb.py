@@ -42,6 +42,7 @@ class WinboxCdbReader:
     FIELD_NAME = 0x0004
     FIELD_INTERNAL_GROUP = 0x0006
     FIELD_GROUP = 0x0008
+    FIELD_LIST_NAME = 0x0009
     FIELD_COMMENT = 0x000C
     ROUTER_FIELD_IDS = {
         FIELD_ADDRESS,
@@ -50,6 +51,7 @@ class WinboxCdbReader:
         FIELD_NAME,
         FIELD_INTERNAL_GROUP,
         FIELD_GROUP,
+        FIELD_LIST_NAME,
         FIELD_COMMENT,
     }
 

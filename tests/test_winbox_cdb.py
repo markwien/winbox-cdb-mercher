@@ -159,6 +159,23 @@ def test_reader_prefers_display_group_field_over_internal_group(tmp_path):
     assert all("0x0008" not in warning for warning in result.warnings)
 
 
+def test_reader_treats_winbox_list_name_field_as_known(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record(
+            (0x0009, "DSL FTTH Agregator"),
+            (0x0004, "DSL FTTH Agregator"),
+            (0x0001, "92.61.60.13"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert result.entries[0].name == "DSL FTTH Agregator"
+    assert all("0x0009" not in warning for warning in result.warnings)
+
+
 def test_reader_treats_own_internal_group_as_empty(tmp_path):
     path = tmp_path / "Addresses.cdb"
     path.write_bytes(
