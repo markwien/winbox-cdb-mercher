@@ -7,7 +7,7 @@ from winbox_cdb_merger.models import RouterEntry
 
 
 class CsvExporter:
-    HEADER = ["name", "address", "port", "username", "password", "group", "comment"]
+    HEADER = ["comment", "address", "port", "username", "password", "group"]
 
     def export_file(self, path: Path, entries: list[RouterEntry]) -> None:
         with path.open("w", encoding="utf-8", newline="") as handle:
@@ -22,6 +22,5 @@ class CsvExporter:
                         entry.username or "",
                         entry.password or "",
                         entry.group or "",
-                        entry.comment or "",
                     ]
                 )

@@ -107,14 +107,14 @@ def test_toolbar_omits_manual_edit_and_duplicate_actions(qtbot):
     assert "Duplicates" not in window.actions
 
 
-def test_comment_column_stretches_to_remaining_table_width(qtbot):
+def test_last_table_column_stretches_to_remaining_width(qtbot):
     window = MainWindow()
     qtbot.addWidget(window)
 
     header = window.table.horizontalHeader()
 
     assert header.stretchLastSection() is True
-    assert header.sectionResizeMode(6) == QHeaderView.ResizeMode.Stretch
+    assert header.sectionResizeMode(5) == QHeaderView.ResizeMode.Stretch
 
 
 def test_save_and_load_json_actions(monkeypatch, tmp_path, qtbot):
@@ -160,7 +160,7 @@ def test_export_csv_action_writes_file(monkeypatch, tmp_path, qtbot):
 
     window.export_csv()
 
-    assert "Exported,10.0.0.1,,,secret,," in csv_path.read_text(encoding="utf-8")
+    assert "Exported,10.0.0.1,,,secret," in csv_path.read_text(encoding="utf-8")
 
 
 def test_export_cdb_action_writes_current_table_entries(monkeypatch, tmp_path, qtbot):

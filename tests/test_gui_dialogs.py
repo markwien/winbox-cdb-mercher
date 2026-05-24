@@ -14,10 +14,11 @@ def test_csv_mapping_dialog_defaults_matching_headers(qtbot):
         ["Name", "Address", "Port", "Username", "Password", "Group", "Comment"]
     )
 
-    assert dialog.mapping()["name"] == "Name"
+    assert dialog.mapping()["name"] == "Comment"
     assert dialog.mapping()["address"] == "Address"
     assert dialog.mapping()["port"] == "Port"
     assert dialog.mapping()["password"] == "Password"
+    assert "comment" not in dialog.mapping()
 
 
 def test_csv_mapping_dialog_has_import_and_cancel_buttons(qtbot):

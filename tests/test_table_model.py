@@ -21,7 +21,7 @@ def test_table_model_exposes_router_entries(qtbot):
     )
 
     assert model.rowCount() == 1
-    assert model.columnCount() == 7
+    assert model.columnCount() == 6
     assert model.data(model.index(0, 0), Qt.ItemDataRole.DisplayRole) == "Core"
     assert model.data(model.index(0, 1), Qt.ItemDataRole.DisplayRole) == "192.168.88.1"
     assert (
@@ -39,22 +39,22 @@ def test_table_model_header_labels(qtbot):
     ]
 
     assert labels == [
-        "Name",
+        "Comment",
         "Address",
         "Port",
         "Username",
         "Password",
         "Group",
-        "Comment",
     ]
 
 
-def test_table_model_exposes_comment_column_value(qtbot):
+def test_table_model_exposes_winbox_comment_column_value(qtbot):
     model = RouterTableModel(
-        [RouterEntry(name="Core", address="192.168.88.1", comment="main router")]
+        [RouterEntry(name="Core", address="192.168.88.1", comment="legacy note")]
     )
 
-    assert model.data(model.index(0, 6), Qt.ItemDataRole.DisplayRole) == "main router"
+    assert model.data(model.index(0, 0), Qt.ItemDataRole.DisplayRole) == "Core"
+    assert model.data(model.createIndex(0, 6), Qt.ItemDataRole.DisplayRole) is None
 
 
 def test_table_model_edit_role_returns_cell_value(qtbot):

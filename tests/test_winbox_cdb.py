@@ -246,7 +246,7 @@ def test_writer_creates_cdb_from_router_entries(tmp_path):
             username="admin",
             password="safe-password-placeholder",
             group="Lab",
-            comment="from csv",
+            comment="legacy note",
         ),
         RouterEntry(name="JSON Router", address="router.example.test"),
     ]
@@ -254,6 +254,7 @@ def test_writer_creates_cdb_from_router_entries(tmp_path):
     WinboxCdbWriter().write_entries(out, entries)
 
     parsed = WinboxCdbReader().read(out)
+    assert [entry.comment for entry in parsed.entries] == [None, None]
     assert [
         (
             entry.name,
@@ -261,7 +262,6 @@ def test_writer_creates_cdb_from_router_entries(tmp_path):
             entry.username,
             entry.password,
             entry.group,
-            entry.comment,
         )
         for entry in parsed.entries
     ] == [
@@ -271,9 +271,8 @@ def test_writer_creates_cdb_from_router_entries(tmp_path):
             "admin",
             "safe-password-placeholder",
             "Lab",
-            "from csv",
         ),
-        ("JSON Router", "router.example.test", None, None, None, None),
+        ("JSON Router", "router.example.test", None, None, None),
     ]
 
 

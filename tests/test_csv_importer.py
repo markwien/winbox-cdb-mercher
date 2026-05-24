@@ -30,8 +30,23 @@ def test_imports_csv_with_explicit_column_mapping(tmp_path):
     assert result.entries[0].username == "admin"
     assert result.entries[0].password == "safe-password-placeholder"
     assert result.entries[0].group == "Lab"
-    assert result.entries[0].comment == "main"
+    assert result.entries[0].comment is None
     assert result.entries[0].source_file == path
+
+
+def test_importer_maps_csv_comment_to_winbox_comment_when_name_is_not_mapped(tmp_path):
+    path = tmp_path / "routers.csv"
+    path.write_text(
+        "Comment,Address\n"
+        "Core,192.168.88.1\n",
+        encoding="utf-8",
+    )
+
+    result = CsvImporter().import_file(path, {"comment": "Comment", "address": "Address"})
+
+    assert result.warnings == []
+    assert result.entries[0].name == "Core"
+    assert result.entries[0].comment is None
 
 
 def test_headers_returns_first_row_and_strips_utf8_bom(tmp_path):

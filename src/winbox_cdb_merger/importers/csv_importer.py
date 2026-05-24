@@ -28,10 +28,10 @@ class CsvImporter:
                 )
 
             for row_number, row in enumerate(reader, start=2):
-                name = self._value(row, mapping, "name")
+                name = self._value(row, mapping, "name") or self._value(row, mapping, "comment")
                 address = self._value(row, mapping, "address")
                 if not name and not address:
-                    warnings.append(f"Row {row_number} skipped: missing name and address")
+                    warnings.append(f"Row {row_number} skipped: missing comment and address")
                     continue
 
                 port = self._parse_port(self._value(row, mapping, "port"), row_number, warnings)
@@ -43,7 +43,6 @@ class CsvImporter:
                         username=self._value(row, mapping, "username") or None,
                         password=self._value(row, mapping, "password") or None,
                         group=self._value(row, mapping, "group") or None,
-                        comment=self._value(row, mapping, "comment") or None,
                         source_file=path,
                     )
                 )

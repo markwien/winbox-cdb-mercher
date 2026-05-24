@@ -106,7 +106,6 @@ class WinboxCdbReader:
                 username=fields.get(self.FIELD_USERNAME),
                 password=fields.get(self.FIELD_PASSWORD),
                 group=self._display_group(fields),
-                comment=self._display_comment(fields),
                 source_file=path,
             )
             if entry.name or entry.address:
@@ -192,12 +191,6 @@ class WinboxCdbReader:
         if group == "<own>":
             return None
         return group
-
-    def _display_comment(self, fields: dict[int, str]) -> str | None:
-        comment = fields.get(self.FIELD_COMMENT)
-        if comment in (None, "<own>"):
-            return None
-        return comment
 
     def _is_printable(self, value: bytes) -> bool:
         return bool(value) and all(32 <= byte <= 126 for byte in value)

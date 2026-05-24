@@ -79,7 +79,6 @@ class WinboxCdbWriter:
             (0x0006, "<own>"),
             (0x0002, entry.username),
             (0x0001, entry.address),
-            (0x000C, entry.comment),
         ]
         body = bytearray(b"M2")
         body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")

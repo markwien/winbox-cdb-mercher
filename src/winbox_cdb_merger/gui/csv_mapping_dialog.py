@@ -4,7 +4,8 @@ from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout
 
 
 class CsvMappingDialog(QDialog):
-    FIELDS = ["name", "address", "port", "username", "password", "group", "comment"]
+    FIELDS = ["name", "address", "port", "username", "password", "group"]
+    LABELS = {"name": "Comment"}
 
     def __init__(self, headers: list[str]) -> None:
         super().__init__()
@@ -16,11 +17,11 @@ class CsvMappingDialog(QDialog):
         for field in self.FIELDS:
             combo = QComboBox()
             combo.addItems(options)
-            default = lower_headers.get(field)
+            default = self._default_header(field, lower_headers)
             if default:
                 combo.setCurrentText(default)
             self._combos[field] = combo
-            layout.addRow(field.title(), combo)
+            layout.addRow(self.LABELS.get(field, field.title()), combo)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok
             | QDialogButtonBox.StandardButton.Cancel
@@ -36,3 +37,8 @@ class CsvMappingDialog(QDialog):
             for field, combo in self._combos.items()
             if combo.currentText()
         }
+
+    def _default_header(self, field: str, lower_headers: dict[str, str]) -> str | None:
+        if field == "name":
+            return lower_headers.get("comment") or lower_headers.get("name")
+        return lower_headers.get(field)

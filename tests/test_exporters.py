@@ -27,7 +27,7 @@ def test_csv_exporter_writes_stable_header_and_rows(tmp_path):
         rows = list(csv.reader(handle))
 
     assert rows == [
-        ["name", "address", "port", "username", "password", "group", "comment"],
+        ["comment", "address", "port", "username", "password", "group"],
         [
             "Core",
             "192.168.88.1",
@@ -35,7 +35,6 @@ def test_csv_exporter_writes_stable_header_and_rows(tmp_path):
             "admin",
             "safe-password-placeholder",
             "Lab",
-            "main",
         ],
     ]
 
