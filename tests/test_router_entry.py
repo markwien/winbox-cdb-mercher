@@ -1,0 +1,43 @@
+from pathlib import Path
+
+from winbox_cdb_merger.models.router_entry import RouterEntry
+
+
+def test_router_entry_serializes_to_plain_dict():
+    entry = RouterEntry(
+        name="Core",
+        address="192.168.88.1",
+        port=8291,
+        username="admin",
+        group="Lab",
+        comment="main router",
+        source_file=Path("/tmp/Addresses.cdb"),
+    )
+
+    assert entry.to_dict() == {
+        "name": "Core",
+        "address": "192.168.88.1",
+        "port": 8291,
+        "username": "admin",
+        "group": "Lab",
+        "comment": "main router",
+        "source_file": "/tmp/Addresses.cdb",
+    }
+
+
+def test_router_entry_restores_from_plain_dict():
+    entry = RouterEntry.from_dict(
+        {
+            "name": "Core",
+            "address": "router.example.test",
+            "port": None,
+            "username": "mark",
+            "group": "WAN",
+            "comment": None,
+            "source_file": "/tmp/source.csv",
+        }
+    )
+
+    assert entry.name == "Core"
+    assert entry.address == "router.example.test"
+    assert entry.source_file == Path("/tmp/source.csv")
