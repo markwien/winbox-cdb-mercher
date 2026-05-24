@@ -95,10 +95,10 @@ def test_toolbar_omits_manual_edit_and_duplicate_actions(qtbot):
     qtbot.addWidget(window)
 
     assert list(window.actions) == [
-        "Import CSV",
         "Import CDB",
-        "Save JSON",
+        "Import CSV",
         "Load JSON",
+        "Save JSON",
         "Export CSV",
         "Export CDB",
     ]

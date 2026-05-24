@@ -47,10 +47,10 @@ class MainWindow(QMainWindow):
         self.addToolBar(toolbar)
         self.actions = {}
         action_specs = [
-            ("Import CSV", self.import_csv),
             ("Import CDB", self.import_cdb),
-            ("Save JSON", self.save_json),
+            ("Import CSV", self.import_csv),
             ("Load JSON", self.load_json),
+            ("Save JSON", self.save_json),
             ("Export CSV", self.export_csv),
             ("Export CDB", self.export_cdb),
         ]
