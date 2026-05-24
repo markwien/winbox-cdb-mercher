@@ -277,6 +277,33 @@ def test_writer_creates_cdb_from_router_entries(tmp_path):
     ]
 
 
+def test_writer_uses_winbox_typed_string_encoding_for_created_entries(tmp_path):
+    out = tmp_path / "created.cdb"
+
+    WinboxCdbWriter().write_entries(
+        out,
+        [
+            RouterEntry(
+                name="CSV Router",
+                address="192.168.88.1",
+                username="admin",
+                password="safe-password-placeholder",
+                group="Lab",
+            )
+        ],
+    )
+
+    raw = WinboxCdbReader().read(out).records[0].raw
+    assert b"\x01\x00\x00\x21\x0c192.168.88.1" in raw
+    assert b"\x02\x00\x00\x21\x05admin" in raw
+    assert b"\x03\x00\x00\x21\x19safe-password-placeholder" in raw
+    assert b"\x04\x00\x00\x21\x0aCSV Router" in raw
+    assert b"\x09\x00\x00\x21\x0aCSV Router" in raw
+    assert b"\x08\x00\x00\x21\x03Lab" in raw
+    assert b"\x06\x00\x00\x21\x05<own>" in raw
+    assert b"\x01\x00\x0c192.168.88.1" not in raw
+
+
 def test_writer_backs_up_existing_destination_before_entry_write(tmp_path):
     out = tmp_path / "Addresses.cdb"
     out.write_bytes(b"previous")

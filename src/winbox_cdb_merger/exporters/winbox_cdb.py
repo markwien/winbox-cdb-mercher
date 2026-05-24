@@ -71,22 +71,26 @@ class WinboxCdbWriter:
 
     def _entry_record(self, entry: RouterEntry) -> bytes:
         fields = [
-            (0x0001, entry.address),
-            (0x0002, entry.username),
+            (0x0009, entry.name),
             (0x0003, entry.password),
             (0x0004, entry.name),
+            (0x000B, ""),
             (0x0008, entry.group),
+            (0x0006, "<own>"),
+            (0x0002, entry.username),
+            (0x0001, entry.address),
             (0x000C, entry.comment),
         ]
         body = bytearray(b"M2")
         body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")
         for field_id, value in fields:
-            if value in (None, ""):
+            if value is None:
                 continue
             encoded = str(value).encode("utf-8")
             if len(encoded) > 255:
                 encoded = encoded[:255]
             body.extend(field_id.to_bytes(2, "little"))
+            body.extend(b"\x00\x21")
             body.append(len(encoded))
             body.extend(encoded)
         return bytes(body)
