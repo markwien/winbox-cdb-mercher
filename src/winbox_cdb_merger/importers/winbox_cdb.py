@@ -40,7 +40,8 @@ class WinboxCdbReader:
     FIELD_USERNAME = 0x0002
     FIELD_PASSWORD = 0x0003
     FIELD_NAME = 0x0004
-    FIELD_GROUP = 0x0006
+    FIELD_INTERNAL_GROUP = 0x0006
+    FIELD_GROUP = 0x0008
     ROUTER_FIELD_IDS = {
         FIELD_ADDRESS,
         FIELD_USERNAME,
@@ -101,7 +102,7 @@ class WinboxCdbReader:
                 address=fields.get(self.FIELD_ADDRESS, ""),
                 username=fields.get(self.FIELD_USERNAME),
                 password=fields.get(self.FIELD_PASSWORD),
-                group=fields.get(self.FIELD_GROUP),
+                group=fields.get(self.FIELD_GROUP) or fields.get(self.FIELD_INTERNAL_GROUP),
                 source_file=path,
             )
             if entry.name or entry.address:

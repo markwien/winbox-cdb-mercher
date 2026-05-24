@@ -140,6 +140,24 @@ def test_reader_extracts_fe_typed_string_fields_without_marker_warning(tmp_path)
     assert all("0x21fe" not in warning for warning in result.warnings)
 
 
+def test_reader_prefers_display_group_field_over_internal_group(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record(
+            (0x0001, "192.168.1.111"),
+            (0x0004, "OFFICE SWITCH IX"),
+            (0x0006, "<own>"),
+            (0x0008, "MNM"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert result.entries[0].group == "MNM"
+    assert all("0x0008" not in warning for warning in result.warnings)
+
+
 def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
     path = tmp_path / "Addresses.cdb"
     original = MAGIC + record((0x0001, "router.example.test"), (0x0002, "mark"), (0x0004, "Edge"))
