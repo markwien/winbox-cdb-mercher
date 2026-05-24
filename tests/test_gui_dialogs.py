@@ -2,6 +2,8 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+from PySide6.QtWidgets import QDialogButtonBox
+
 from winbox_cdb_merger.gui.csv_mapping_dialog import CsvMappingDialog
 from winbox_cdb_merger.gui.export_validation_dialog import ExportValidationDialog
 from winbox_cdb_merger.gui.router_entry_dialog import RouterEntryDialog
@@ -16,6 +18,17 @@ def test_csv_mapping_dialog_defaults_matching_headers(qtbot):
     assert dialog.mapping()["address"] == "Address"
     assert dialog.mapping()["port"] == "Port"
     assert dialog.mapping()["password"] == "Password"
+
+
+def test_csv_mapping_dialog_has_import_and_cancel_buttons(qtbot):
+    dialog = CsvMappingDialog(["name", "address"])
+    qtbot.addWidget(dialog)
+
+    buttons = dialog.findChild(QDialogButtonBox)
+
+    assert buttons is not None
+    assert buttons.button(QDialogButtonBox.StandardButton.Ok).text() == "Import"
+    assert buttons.button(QDialogButtonBox.StandardButton.Cancel) is not None
 
 
 def test_export_validation_dialog_keeps_messages(qtbot):

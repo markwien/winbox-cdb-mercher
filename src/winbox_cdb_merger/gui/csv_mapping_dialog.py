@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtWidgets import QComboBox, QDialog, QFormLayout
+from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout
 
 
 class CsvMappingDialog(QDialog):
@@ -21,6 +21,14 @@ class CsvMappingDialog(QDialog):
                 combo.setCurrentText(default)
             self._combos[field] = combo
             layout.addRow(field.title(), combo)
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addRow(buttons)
 
     def mapping(self) -> dict[str, str]:
         return {
