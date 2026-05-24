@@ -29,7 +29,12 @@ class RouterTableModel(QAbstractTableModel):
         ):
             return None
 
-        entry = self.entries[index.row()]
+        row = index.row()
+        column = index.column()
+        if not (0 <= row < len(self.entries)) or not (0 <= column < len(self.HEADERS)):
+            return None
+
+        entry = self.entries[row]
         values = [
             entry.name,
             entry.address,
@@ -38,7 +43,7 @@ class RouterTableModel(QAbstractTableModel):
             entry.group or "",
             entry.comment or "",
         ]
-        return values[index.column()]
+        return values[column]
 
     def headerData(
         self,
@@ -46,6 +51,10 @@ class RouterTableModel(QAbstractTableModel):
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> object:
-        if role == Qt.ItemDataRole.DisplayRole and orientation == Qt.Orientation.Horizontal:
+        if (
+            role == Qt.ItemDataRole.DisplayRole
+            and orientation == Qt.Orientation.Horizontal
+            and 0 <= section < len(self.HEADERS)
+        ):
             return self.HEADERS[section]
         return None
