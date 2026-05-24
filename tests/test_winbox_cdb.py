@@ -38,6 +38,18 @@ def typed_record(*fields: tuple[int, str]) -> bytes:
     return struct.pack("<I", len(body)) + bytes(body)
 
 
+def fe_typed_record(*fields: tuple[int, str]) -> bytes:
+    body = bytearray(b"M2")
+    body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")
+    for field_id, value in fields:
+        encoded = value.encode("utf-8")
+        body.extend(field_id.to_bytes(2, "little"))
+        body.extend(b"\xfe!")
+        body.append(len(encoded))
+        body.extend(encoded)
+    return struct.pack("<I", len(body)) + bytes(body)
+
+
 def test_reader_rejects_unknown_magic(tmp_path):
     path = tmp_path / "bad.cdb"
     path.write_bytes(b"bad")
@@ -103,6 +115,26 @@ def test_reader_extracts_typed_string_router_fields(tmp_path):
     assert result.entries[0].username == "mark"
     assert result.entries[0].name == "Edge"
     assert result.entries[0].group == "<own>"
+
+
+def test_reader_extracts_fe_typed_string_fields_without_marker_warning(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + fe_typed_record(
+            (0x0001, "router.example.test"),
+            (0x0002, "mark"),
+            (0x0004, "Edge"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert len(result.entries) == 1
+    assert result.entries[0].address == "router.example.test"
+    assert result.entries[0].username == "mark"
+    assert result.entries[0].name == "Edge"
+    assert all("0x21fe" not in warning for warning in result.warnings)
 
 
 def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
@@ -198,6 +230,24 @@ def test_reader_warns_for_unknown_field_without_leaking_value(tmp_path):
     assert any("Unknown CDB field 0x1234" in warning for warning in result.warnings)
     assert all(unknown_value not in warning for warning in result.warnings)
     assert result.records[0].raw.startswith(b"M2")
+
+
+def test_reader_warns_once_per_unknown_field_id(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record((0x0001, "router-a.example.test"), (0x1234, "metadata-a"))
+        + record((0x0001, "router-b.example.test"), (0x1234, "metadata-b"))
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    unknown_warnings = [
+        warning
+        for warning in result.warnings
+        if "Unknown CDB field 0x1234" in warning
+    ]
+    assert len(unknown_warnings) == 1
 
 
 @pytest.mark.parametrize("trailing", [b"x", b"xy", b"xyz"])
