@@ -11,4 +11,8 @@ def test_packaging_scripts_exist_and_use_pyinstaller():
 
     for script in scripts:
         assert script.exists()
-        assert "pyinstaller" in script.read_text(encoding="utf-8").lower()
+        text = script.read_text(encoding="utf-8")
+        assert "pyinstaller" in text.lower()
+        assert "src/winbox_cdb_merger/__main__.py" in text
+        assert " -m winbox_cdb_merger" not in text
+        assert "-m winbox_cdb_merger" not in text
