@@ -26,6 +26,7 @@ class CdbReadResult:
     entries: list[RouterEntry]
     records: list[CdbRecord]
     warnings: list[str]
+    trailing_bytes: bytes = b""
 
 
 class WinboxCdbReader:
@@ -44,13 +45,23 @@ class WinboxCdbReader:
         records: list[CdbRecord] = []
         entries: list[RouterEntry] = []
         warnings: list[str] = []
+        trailing_bytes = b""
 
         while offset < len(data):
+            record_start = offset
             if offset + 4 > len(data):
+                trailing_bytes = data[offset:]
                 warnings.append(f"Trailing bytes at offset {offset}")
                 break
             size = struct.unpack_from("<I", data, offset)[0]
             offset += 4
+            available = len(data) - offset
+            if size > available:
+                trailing_bytes = data[record_start:]
+                warnings.append(
+                    f"Truncated record at offset {record_start}: declared {size} bytes, available {available}"
+                )
+                break
             raw = data[offset : offset + size]
             offset += size
             fields = self._parse_fields(raw)
@@ -65,7 +76,13 @@ class WinboxCdbReader:
             if entry.name or entry.address:
                 entries.append(entry)
 
-        return CdbReadResult(source=path, entries=entries, records=records, warnings=warnings)
+        return CdbReadResult(
+            source=path,
+            entries=entries,
+            records=records,
+            warnings=warnings,
+            trailing_bytes=trailing_bytes,
+        )
 
     def _parse_fields(self, raw: bytes) -> dict[int, str]:
         fields: dict[int, str] = {}

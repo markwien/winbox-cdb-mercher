@@ -112,6 +112,49 @@ def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
     assert out.read_bytes() == original
 
 
+@pytest.mark.parametrize("trailing", [b"x", b"xy", b"xyz"])
+def test_reader_preserves_short_trailing_bytes_for_roundtrip(tmp_path, trailing):
+    path = tmp_path / "Addresses.cdb"
+    complete_record = record((0x0001, "router.example.test"), (0x0004, "Edge"))
+    original = MAGIC + complete_record + trailing
+    path.write_bytes(original)
+
+    parsed = WinboxCdbReader().read(path)
+    out = tmp_path / "out.cdb"
+
+    assert len(parsed.records) == 1
+    assert parsed.trailing_bytes == trailing
+    assert parsed.warnings == [f"Trailing bytes at offset {len(MAGIC) + len(complete_record)}"]
+
+    WinboxCdbWriter().write_roundtrip(out, parsed)
+
+    assert out.read_bytes() == original
+
+
+def test_reader_preserves_oversized_record_tail_for_roundtrip(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    complete_record = record((0x0001, "router.example.test"), (0x0004, "Edge"))
+    malformed_tail = struct.pack("<I", 12) + b"abc"
+    original = MAGIC + complete_record + malformed_tail
+    path.write_bytes(original)
+
+    parsed = WinboxCdbReader().read(path)
+    out = tmp_path / "out.cdb"
+
+    assert len(parsed.records) == 1
+    assert parsed.trailing_bytes == malformed_tail
+    assert parsed.warnings == [
+        (
+            "Truncated record at offset "
+            f"{len(MAGIC) + len(complete_record)}: declared 12 bytes, available 3"
+        )
+    ]
+
+    WinboxCdbWriter().write_roundtrip(out, parsed)
+
+    assert out.read_bytes() == original
+
+
 def test_real_ix_pctest_cdb_imports_without_printing_secrets():
     real_file = Path("/Users/mark/Downloads/ix-pctest.cdb")
     if not real_file.exists():

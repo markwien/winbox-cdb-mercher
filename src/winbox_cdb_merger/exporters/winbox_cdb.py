@@ -16,6 +16,7 @@ class WinboxCdbWriter:
         for record in parsed.records:
             payload.extend(struct.pack("<I", len(record.raw)))
             payload.extend(record.raw)
+        payload.extend(parsed.trailing_bytes)
         path.write_bytes(bytes(payload))
 
     def write_entries(self, path: Path, parsed: CdbReadResult) -> None:
