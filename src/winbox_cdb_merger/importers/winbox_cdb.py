@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass
+from pathlib import Path
+
+from winbox_cdb_merger.models import RouterEntry
+
+
+MAGIC = bytes.fromhex("0df01dc0")
+
+
+class UnsupportedCdbError(ValueError):
+    pass
+
+
+@dataclass(frozen=True, repr=False)
+class CdbRecord:
+    raw: bytes
+    fields: dict[int, str]
+
+
+@dataclass(frozen=True)
+class CdbReadResult:
+    source: Path
+    entries: list[RouterEntry]
+    records: list[CdbRecord]
+    warnings: list[str]
+
+
+class WinboxCdbReader:
+    FIELD_ADDRESS = 0x0001
+    FIELD_USERNAME = 0x0002
+    FIELD_PASSWORD = 0x0003
+    FIELD_NAME = 0x0004
+    FIELD_GROUP = 0x0006
+
+    def read(self, path: Path) -> CdbReadResult:
+        data = path.read_bytes()
+        if not data.startswith(MAGIC):
+            raise UnsupportedCdbError("Unsupported Winbox CDB magic header")
+
+        offset = len(MAGIC)
+        records: list[CdbRecord] = []
+        entries: list[RouterEntry] = []
+        warnings: list[str] = []
+
+        while offset < len(data):
+            if offset + 4 > len(data):
+                warnings.append(f"Trailing bytes at offset {offset}")
+                break
+            size = struct.unpack_from("<I", data, offset)[0]
+            offset += 4
+            raw = data[offset : offset + size]
+            offset += size
+            fields = self._parse_fields(raw)
+            records.append(CdbRecord(raw=raw, fields=fields))
+            entry = RouterEntry(
+                name=fields.get(self.FIELD_NAME, ""),
+                address=fields.get(self.FIELD_ADDRESS, ""),
+                username=fields.get(self.FIELD_USERNAME),
+                group=fields.get(self.FIELD_GROUP),
+                source_file=path,
+            )
+            if entry.name or entry.address:
+                entries.append(entry)
+
+        return CdbReadResult(source=path, entries=entries, records=records, warnings=warnings)
+
+    def _parse_fields(self, raw: bytes) -> dict[int, str]:
+        fields: dict[int, str] = {}
+        index = 2 if raw.startswith(b"M2") else 0
+        while index + 3 <= len(raw):
+            field_id = int.from_bytes(raw[index : index + 2], "little")
+
+            if index + 5 <= len(raw) and raw[index + 2 : index + 4] == b"\x00!":
+                length = raw[index + 4]
+                start = index + 5
+                end = start + length
+                if end <= len(raw) and self._is_printable(value_bytes := raw[start:end]):
+                    fields[field_id] = value_bytes.decode("utf-8", errors="replace")
+                    index = end
+                    continue
+
+            length = raw[index + 2]
+            start = index + 3
+            end = start + length
+            if end > len(raw):
+                index += 1
+                continue
+            value_bytes = raw[start:end]
+            if self._is_printable(value_bytes):
+                fields[field_id] = value_bytes.decode("utf-8", errors="replace")
+                index = end
+            else:
+                index += 1
+        return fields
+
+    def _is_printable(self, value: bytes) -> bool:
+        return bool(value) and all(32 <= byte <= 126 for byte in value)

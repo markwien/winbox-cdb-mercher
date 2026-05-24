@@ -1,0 +1,124 @@
+from pathlib import Path
+import struct
+
+import pytest
+
+from winbox_cdb_merger.exporters.winbox_cdb import WinboxCdbWriter
+from winbox_cdb_merger.importers.winbox_cdb import UnsupportedCdbError, WinboxCdbReader
+
+
+MAGIC = bytes.fromhex("0df01dc0")
+
+
+def record(*fields: tuple[int, str]) -> bytes:
+    body = bytearray(b"M2")
+    body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")
+    for field_id, value in fields:
+        encoded = value.encode("utf-8")
+        body.extend(field_id.to_bytes(2, "little"))
+        body.append(len(encoded))
+        body.extend(encoded)
+    return struct.pack("<I", len(body)) + bytes(body)
+
+
+def typed_record(*fields: tuple[int, str]) -> bytes:
+    body = bytearray(b"M2")
+    body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")
+    for field_id, value in fields:
+        encoded = value.encode("utf-8")
+        body.extend(field_id.to_bytes(2, "little"))
+        body.extend(b"\x00!")
+        body.append(len(encoded))
+        body.extend(encoded)
+    return struct.pack("<I", len(body)) + bytes(body)
+
+
+def test_reader_rejects_unknown_magic(tmp_path):
+    path = tmp_path / "bad.cdb"
+    path.write_bytes(b"bad")
+
+    with pytest.raises(UnsupportedCdbError):
+        WinboxCdbReader().read(path)
+
+
+def test_reader_extracts_sanitized_router_fields(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record(
+            (0x0001, "192.168.88.1"),
+            (0x0002, "admin"),
+            (0x0003, "safe-password-placeholder"),
+            (0x0004, "Core"),
+            (0x0006, "<own>"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert len(result.entries) == 1
+    assert result.entries[0].address == "192.168.88.1"
+    assert result.entries[0].username == "admin"
+    assert result.entries[0].name == "Core"
+    assert result.records[0].raw.startswith(b"M2")
+
+
+def test_record_repr_does_not_expose_raw_field_values(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record(
+            (0x0001, "router.example.test"),
+            (0x0003, "safe-password-placeholder"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert "router.example.test" not in repr(result.records[0])
+    assert "safe-password-placeholder" not in repr(result.records[0])
+
+
+def test_reader_extracts_typed_string_router_fields(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + typed_record(
+            (0x0001, "router.example.test"),
+            (0x0002, "mark"),
+            (0x0004, "Edge"),
+            (0x0006, "<own>"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert len(result.entries) == 1
+    assert result.entries[0].address == "router.example.test"
+    assert result.entries[0].username == "mark"
+    assert result.entries[0].name == "Edge"
+    assert result.entries[0].group == "<own>"
+
+
+def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    original = MAGIC + record((0x0001, "router.example.test"), (0x0002, "mark"), (0x0004, "Edge"))
+    path.write_bytes(original)
+    parsed = WinboxCdbReader().read(path)
+    out = tmp_path / "out.cdb"
+
+    WinboxCdbWriter().write_roundtrip(out, parsed)
+
+    assert out.read_bytes() == original
+
+
+def test_real_ix_pctest_cdb_imports_without_printing_secrets():
+    real_file = Path("/Users/mark/Downloads/ix-pctest.cdb")
+    if not real_file.exists():
+        pytest.skip("local real CDB sample is not present")
+
+    result = WinboxCdbReader().read(real_file)
+
+    assert len(result.records) > 0
+    assert len(result.entries) > 0
+    assert all(entry.source_file == real_file for entry in result.entries)
