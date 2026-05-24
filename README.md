@@ -1,24 +1,145 @@
 # winbox-cdb-merger
 
-Cross-platform PySide6 desktop tool for importing, merging, cleaning, and exporting MikroTik Winbox address book data.
+Cross-platform desktop tool for importing, merging, converting, and exporting MikroTik Winbox address book files.
 
-The first version supports stable CSV and JSON workflows and cautious Winbox 4 CDB parsing. CDB generation for new records is experimental until the undocumented format is fully verified.
+The app can read Winbox `Addresses.cdb` files, import router lists from CSV, save/load a JSON project, and export the current table back to a Winbox-compatible CDB file.
 
-## Development
+## Features
 
-```bash
-python -m pip install -e ".[dev]"
-pytest
-python -m winbox_cdb_merger
+- Import Winbox CDB address books
+- Import CSV router lists with flexible column mapping
+- Save and load JSON project files
+- Export the current table as CSV
+- Export the current table as Winbox CDB
+- Merge multiple imported CDB/CSV/JSON sources by importing them into one table
+- Preserve Winbox passwords when present in the source file
+- Preserve real Winbox groups such as `MNM`
+- Hide Winbox internal default group `<own>` in the UI and CSV
+- Automatically back up existing files before overwriting an export target
+
+## Current GUI
+
+Toolbar order:
+
+1. Import CDB
+2. Import CSV
+3. Load JSON
+4. Save JSON
+5. Export CSV
+6. Export CDB
+
+The first table column is `Comment`. In Winbox this is the visible router label/name. There is no separate Winbox name field in the exported CDB.
+
+## Supported Data Columns
+
+The internal router table supports:
+
+- `comment`: Winbox visible label, stored internally as `RouterEntry.name`
+- `address`: IP address, MAC address, hostname, or DNS name
+- `port`: optional Winbox port
+- `username`
+- `password`
+- `group`
+
+CSV export uses this header:
+
+```csv
+comment,address,port,username,password,group
 ```
 
-## Current Status
+When importing CSV, map your visible Winbox router label to `Comment`.
 
-- CSV import/export: implemented
-- JSON project save/load: implemented
-- Duplicate detection and merge services: implemented
-- Winbox 4 CDB import: implemented conservatively
-- Winbox 4 CDB roundtrip writer: implemented for unchanged supported files
-- New CDB record generation: experimental and disabled by default
-- PySide6 GUI shell: implemented
-- PyInstaller build scripts: present
+## Installation For Development
+
+Requires Python 3.11 or newer.
+
+```bash
+python3.11 -m pip install -e ".[dev]"
+```
+
+## Start The App
+
+From the project root:
+
+```bash
+PYTHONPATH=src python3.11 -m winbox_cdb_merger
+```
+
+Or, after editable install:
+
+```bash
+winbox-cdb-merger
+```
+
+Do not use `QT_QPA_PLATFORM=offscreen` for normal GUI use. That setting is only for automated tests.
+
+## Typical Workflows
+
+### Merge Multiple Winbox CDB Files
+
+1. Click `Import CDB`.
+2. Select the first `Addresses.cdb`.
+3. Repeat `Import CDB` for additional files.
+4. Check the table.
+5. Click `Export CDB`.
+6. Save the merged file.
+
+### Convert CSV To Winbox CDB
+
+1. Click `Import CSV`.
+2. Select your CSV file.
+3. Map CSV columns to the app fields.
+4. Make sure the visible router label is mapped to `Comment`.
+5. Click `Export CDB`.
+
+### Use JSON As Project Format
+
+1. Import CDB and/or CSV files.
+2. Click `Save JSON` to store the current project.
+3. Later, click `Load JSON`.
+4. Export to CSV or CDB when needed.
+
+## CDB Format Notes
+
+Winbox CDB is not officially documented. This project currently writes Winbox-style `M2` records using typed string fields, including the fields Winbox expects for display names and default ownership metadata.
+
+Known field handling:
+
+- `0x0001`: address
+- `0x0002`: username
+- `0x0003`: password
+- `0x0004`: visible Winbox comment/name
+- `0x0006`: internal group/default owner, usually `<own>`
+- `0x0008`: real visible group, for example `MNM`
+- `0x0009`: Winbox list/display name
+
+The exported CDB has been verified to import successfully into Winbox during development.
+
+## Tests
+
+Run:
+
+```bash
+QT_QPA_PLATFORM=offscreen python3.11 -m pytest -q
+```
+
+The current suite covers:
+
+- CSV import/export
+- JSON project save/load
+- CDB parsing
+- CDB generation
+- Winbox typed field encoding
+- GUI import/export actions
+- Table model behavior
+- Backup handling
+
+## Build Scripts
+
+Build helper scripts are present in `build/`:
+
+- `build/build-linux.sh`
+- `build/build-macos.sh`
+- `build/build-windows.ps1`
+
+They use PyInstaller for portable desktop builds.
