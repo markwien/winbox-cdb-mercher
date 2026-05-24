@@ -11,3 +11,14 @@ python -m pip install -e ".[dev]"
 pytest
 python -m winbox_cdb_merger
 ```
+
+## Current Status
+
+- CSV import/export: implemented
+- JSON project save/load: implemented
+- Duplicate detection and merge services: implemented
+- Winbox 4 CDB import: implemented conservatively
+- Winbox 4 CDB roundtrip writer: implemented for unchanged supported files
+- New CDB record generation: experimental and disabled by default
+- PySide6 GUI shell: implemented
+- PyInstaller build scripts: present
