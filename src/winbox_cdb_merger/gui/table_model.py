@@ -12,6 +12,15 @@ class RouterTableModel(QAbstractTableModel):
         super().__init__()
         self.entries = entries or []
 
+    def append_entries(self, entries: list[RouterEntry]) -> None:
+        if not entries:
+            return
+        first = len(self.entries)
+        last = first + len(entries) - 1
+        self.beginInsertRows(QModelIndex(), first, last)
+        self.entries.extend(entries)
+        self.endInsertRows()
+
     def rowCount(self, parent: QModelIndex = QModelIndex()) -> int:
         return 0 if parent.isValid() else len(self.entries)
 
