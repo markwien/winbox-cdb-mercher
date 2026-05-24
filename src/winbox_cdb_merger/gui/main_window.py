@@ -5,6 +5,7 @@ from pathlib import Path
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
+    QHeaderView,
     QMainWindow,
     QMessageBox,
     QTableView,
@@ -34,6 +35,12 @@ class MainWindow(QMainWindow):
         self.table_model = RouterTableModel()
         self.table = QTableView()
         self.table.setModel(self.table_model)
+        header = self.table.horizontalHeader()
+        header.setStretchLastSection(True)
+        header.setSectionResizeMode(
+            self.table_model.columnCount() - 1,
+            QHeaderView.ResizeMode.Stretch,
+        )
         self.setCentralWidget(self.table)
 
         toolbar = QToolBar("Main")

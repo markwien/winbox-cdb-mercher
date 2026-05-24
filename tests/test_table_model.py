@@ -49,6 +49,14 @@ def test_table_model_header_labels(qtbot):
     ]
 
 
+def test_table_model_exposes_comment_column_value(qtbot):
+    model = RouterTableModel(
+        [RouterEntry(name="Core", address="192.168.88.1", comment="main router")]
+    )
+
+    assert model.data(model.index(0, 6), Qt.ItemDataRole.DisplayRole) == "main router"
+
+
 def test_table_model_edit_role_returns_cell_value(qtbot):
     model = RouterTableModel(
         [RouterEntry(name="Core", address="192.168.88.1", username="admin")]

@@ -2,7 +2,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtWidgets import QDialog
+from PySide6.QtWidgets import QDialog, QHeaderView
 
 from winbox_cdb_merger.gui import main_window
 from winbox_cdb_merger.gui.main_window import MainWindow
@@ -105,6 +105,16 @@ def test_toolbar_omits_manual_edit_and_duplicate_actions(qtbot):
     assert "Add" not in window.actions
     assert "Delete" not in window.actions
     assert "Duplicates" not in window.actions
+
+
+def test_comment_column_stretches_to_remaining_table_width(qtbot):
+    window = MainWindow()
+    qtbot.addWidget(window)
+
+    header = window.table.horizontalHeader()
+
+    assert header.stretchLastSection() is True
+    assert header.sectionResizeMode(6) == QHeaderView.ResizeMode.Stretch
 
 
 def test_save_and_load_json_actions(monkeypatch, tmp_path, qtbot):
