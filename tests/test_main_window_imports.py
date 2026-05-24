@@ -6,7 +6,6 @@ from PySide6.QtWidgets import QDialog
 
 from winbox_cdb_merger.gui import main_window
 from winbox_cdb_merger.gui.main_window import MainWindow
-from winbox_cdb_merger.importers.winbox_cdb import CdbReadResult
 from winbox_cdb_merger.models import RouterEntry
 
 
@@ -201,26 +200,18 @@ def test_duplicates_action_opens_duplicate_dialog(monkeypatch, qtbot):
     assert captured["groups"]
 
 
-def test_export_cdb_action_merges_all_imported_cdb_results(monkeypatch, tmp_path, qtbot):
+def test_export_cdb_action_writes_current_table_entries(monkeypatch, tmp_path, qtbot):
     out_path = tmp_path / "Addresses.cdb"
-    first = CdbReadResult(
-        source=tmp_path / "first.cdb",
-        entries=[RouterEntry(name="Core", address="10.0.0.1")],
-        records=[],
-        warnings=[],
-    )
-    second = CdbReadResult(
-        source=tmp_path / "second.cdb",
-        entries=[RouterEntry(name="Edge", address="10.0.0.2")],
-        records=[],
-        warnings=[],
-    )
+    entries = [
+        RouterEntry(name="Core", address="10.0.0.1"),
+        RouterEntry(name="CSV", address="10.0.0.2", group="Lab"),
+    ]
     captured = {}
 
     class FakeWriter:
-        def write_merged_roundtrip(self, path, parsed_results):
+        def write_entries(self, path, exported_entries):
             captured["path"] = path
-            captured["parsed"] = parsed_results
+            captured["entries"] = exported_entries
 
     monkeypatch.setattr(main_window, "WinboxCdbWriter", FakeWriter)
     monkeypatch.setattr(
@@ -230,8 +221,8 @@ def test_export_cdb_action_merges_all_imported_cdb_results(monkeypatch, tmp_path
     )
     window = MainWindow()
     qtbot.addWidget(window)
-    window._cdb_results = [first, second]
+    window.table_model.append_entries(entries)
 
     window.export_cdb()
 
-    assert captured == {"path": out_path, "parsed": [first, second]}
+    assert captured == {"path": out_path, "entries": entries}

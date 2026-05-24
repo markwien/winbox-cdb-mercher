@@ -5,6 +5,7 @@ import pytest
 
 from winbox_cdb_merger.exporters.winbox_cdb import WinboxCdbWriter
 from winbox_cdb_merger.importers.winbox_cdb import UnsupportedCdbError, WinboxCdbReader
+from winbox_cdb_merger.models import RouterEntry
 from winbox_cdb_merger.services.backup_service import BackupService
 
 
@@ -234,6 +235,59 @@ def test_writer_merges_records_from_multiple_cdb_imports(tmp_path):
     merged = WinboxCdbReader().read(out)
     assert [entry.name for entry in merged.entries] == ["First", "Second"]
     assert [entry.address for entry in merged.entries] == ["10.0.0.1", "10.0.0.2"]
+
+
+def test_writer_creates_cdb_from_router_entries(tmp_path):
+    out = tmp_path / "created.cdb"
+    entries = [
+        RouterEntry(
+            name="CSV Router",
+            address="192.168.88.1",
+            username="admin",
+            password="safe-password-placeholder",
+            group="Lab",
+            comment="from csv",
+        ),
+        RouterEntry(name="JSON Router", address="router.example.test"),
+    ]
+
+    WinboxCdbWriter().write_entries(out, entries)
+
+    parsed = WinboxCdbReader().read(out)
+    assert [
+        (
+            entry.name,
+            entry.address,
+            entry.username,
+            entry.password,
+            entry.group,
+            entry.comment,
+        )
+        for entry in parsed.entries
+    ] == [
+        (
+            "CSV Router",
+            "192.168.88.1",
+            "admin",
+            "safe-password-placeholder",
+            "Lab",
+            "from csv",
+        ),
+        ("JSON Router", "router.example.test", None, None, None, None),
+    ]
+
+
+def test_writer_backs_up_existing_destination_before_entry_write(tmp_path):
+    out = tmp_path / "Addresses.cdb"
+    out.write_bytes(b"previous")
+
+    backup = WinboxCdbWriter(
+        backup_service=BackupService(clock=lambda: "20260524-130000")
+    ).write_entries(out, [RouterEntry(name="Core", address="10.0.0.1")])
+
+    assert backup == tmp_path / "Addresses.cdb.20260524-130000.bak"
+    assert backup.read_bytes() == b"previous"
+    assert WinboxCdbReader().read(out).entries[0].address == "10.0.0.1"
 
 
 def test_reader_warns_for_non_m2_records(tmp_path):

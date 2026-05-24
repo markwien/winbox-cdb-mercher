@@ -8,11 +8,8 @@ from winbox_cdb_merger.importers.winbox_cdb import (
     CdbReadResult,
     WinboxCdbReader,
 )
+from winbox_cdb_merger.models import RouterEntry
 from winbox_cdb_merger.services.backup_service import BackupService
-
-
-class ExperimentalCdbWriteError(RuntimeError):
-    pass
 
 
 class CdbRoundtripWriteError(RuntimeError):
@@ -41,8 +38,12 @@ class WinboxCdbWriter:
         self._verify_roundtrip(path, payload)
         return backup_path
 
-    def write_entries(self, path: Path, parsed: CdbReadResult) -> None:
-        raise ExperimentalCdbWriteError("Creating new Winbox CDB records is experimental and disabled in v1.")
+    def write_entries(self, path: Path, entries: list[RouterEntry]) -> Path | None:
+        payload = self._entries_payload(entries)
+        backup_path = self._backup_service.backup_existing(path)
+        path.write_bytes(payload)
+        self._verify_roundtrip(path, payload)
+        return backup_path
 
     def _roundtrip_payload(self, parsed: CdbReadResult) -> bytes:
         payload = bytearray(MAGIC)
@@ -59,6 +60,36 @@ class WinboxCdbWriter:
                 payload.extend(struct.pack("<I", len(record.raw)))
                 payload.extend(record.raw)
         return bytes(payload)
+
+    def _entries_payload(self, entries: list[RouterEntry]) -> bytes:
+        payload = bytearray(MAGIC)
+        for entry in entries:
+            raw = self._entry_record(entry)
+            payload.extend(struct.pack("<I", len(raw)))
+            payload.extend(raw)
+        return bytes(payload)
+
+    def _entry_record(self, entry: RouterEntry) -> bytes:
+        fields = [
+            (0x0001, entry.address),
+            (0x0002, entry.username),
+            (0x0003, entry.password),
+            (0x0004, entry.name),
+            (0x0008, entry.group),
+            (0x000C, entry.comment),
+        ]
+        body = bytearray(b"M2")
+        body.extend(b"\x05\x00\x00\x01\x07\x00\x00\x01\x09\x00\x00\x08\xff\xff\xff\xff")
+        for field_id, value in fields:
+            if value in (None, ""):
+                continue
+            encoded = str(value).encode("utf-8")
+            if len(encoded) > 255:
+                encoded = encoded[:255]
+            body.extend(field_id.to_bytes(2, "little"))
+            body.append(len(encoded))
+            body.extend(encoded)
+        return bytes(body)
 
     def _verify_roundtrip(self, path: Path, intended_payload: bytes) -> None:
         try:

@@ -23,7 +23,6 @@ from winbox_cdb_merger.exporters.winbox_cdb import (
 )
 from winbox_cdb_merger.importers.csv_importer import CsvImporter
 from winbox_cdb_merger.importers.winbox_cdb import (
-    CdbReadResult,
     UnsupportedCdbError,
     WinboxCdbReader,
 )
@@ -36,7 +35,6 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Winbox CDB Merger")
         self.resize(1100, 720)
         self.table_model = RouterTableModel()
-        self._cdb_results: list[CdbReadResult] = []
         self.table = QTableView()
         self.table.setModel(self.table_model)
         self.setCentralWidget(self.table)
@@ -97,7 +95,6 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "CDB Import Failed", str(error))
             return
 
-        self._cdb_results.append(result)
         self.table_model.append_entries(result.entries)
         self._show_warnings("CDB Import", result.warnings)
 
@@ -145,11 +142,11 @@ class MainWindow(QMainWindow):
             CsvExporter().export_file(Path(filename), self.table_model.entries)
 
     def export_cdb(self) -> None:
-        if not self._cdb_results:
+        if not self.table_model.entries:
             QMessageBox.warning(
                 self,
                 "Export CDB",
-                "CDB export is currently available only after importing a CDB file.",
+                "There are no router entries to export.",
             )
             return
 
@@ -163,7 +160,7 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            WinboxCdbWriter().write_merged_roundtrip(Path(filename), self._cdb_results)
+            WinboxCdbWriter().write_entries(Path(filename), self.table_model.entries)
         except CdbRoundtripWriteError as error:
             QMessageBox.critical(self, "CDB Export Failed", str(error))
 

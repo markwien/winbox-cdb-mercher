@@ -42,12 +42,15 @@ class WinboxCdbReader:
     FIELD_NAME = 0x0004
     FIELD_INTERNAL_GROUP = 0x0006
     FIELD_GROUP = 0x0008
+    FIELD_COMMENT = 0x000C
     ROUTER_FIELD_IDS = {
         FIELD_ADDRESS,
         FIELD_USERNAME,
         FIELD_PASSWORD,
         FIELD_NAME,
+        FIELD_INTERNAL_GROUP,
         FIELD_GROUP,
+        FIELD_COMMENT,
     }
 
     def read(self, path: Path) -> CdbReadResult:
@@ -103,6 +106,7 @@ class WinboxCdbReader:
                 username=fields.get(self.FIELD_USERNAME),
                 password=fields.get(self.FIELD_PASSWORD),
                 group=self._display_group(fields),
+                comment=self._display_comment(fields),
                 source_file=path,
             )
             if entry.name or entry.address:
@@ -188,6 +192,12 @@ class WinboxCdbReader:
         if group == "<own>":
             return None
         return group
+
+    def _display_comment(self, fields: dict[int, str]) -> str | None:
+        comment = fields.get(self.FIELD_COMMENT)
+        if comment in (None, "<own>"):
+            return None
+        return comment
 
     def _is_printable(self, value: bytes) -> bool:
         return bool(value) and all(32 <= byte <= 126 for byte in value)
