@@ -102,7 +102,7 @@ class WinboxCdbReader:
                 address=fields.get(self.FIELD_ADDRESS, ""),
                 username=fields.get(self.FIELD_USERNAME),
                 password=fields.get(self.FIELD_PASSWORD),
-                group=fields.get(self.FIELD_GROUP) or fields.get(self.FIELD_INTERNAL_GROUP),
+                group=self._display_group(fields),
                 source_file=path,
             )
             if entry.name or entry.address:
@@ -182,6 +182,12 @@ class WinboxCdbReader:
         warnings.append(
             f"Unknown CDB field 0x{field_id:04x} at record offset {record_offset}, byte {field_offset}"
         )
+
+    def _display_group(self, fields: dict[int, str]) -> str | None:
+        group = fields.get(self.FIELD_GROUP) or fields.get(self.FIELD_INTERNAL_GROUP)
+        if group == "<own>":
+            return None
+        return group
 
     def _is_printable(self, value: bytes) -> bool:
         return bool(value) and all(32 <= byte <= 126 for byte in value)

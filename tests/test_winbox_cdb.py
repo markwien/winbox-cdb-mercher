@@ -117,7 +117,7 @@ def test_reader_extracts_typed_string_router_fields(tmp_path):
     assert result.entries[0].username == "mark"
     assert result.entries[0].password == "safe-password-placeholder"
     assert result.entries[0].name == "Edge"
-    assert result.entries[0].group == "<own>"
+    assert result.entries[0].group is None
 
 
 def test_reader_extracts_fe_typed_string_fields_without_marker_warning(tmp_path):
@@ -156,6 +156,22 @@ def test_reader_prefers_display_group_field_over_internal_group(tmp_path):
 
     assert result.entries[0].group == "MNM"
     assert all("0x0008" not in warning for warning in result.warnings)
+
+
+def test_reader_treats_own_internal_group_as_empty(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(
+        MAGIC
+        + record(
+            (0x0001, "192.168.88.1"),
+            (0x0004, "MARK-AC2"),
+            (0x0006, "<own>"),
+        )
+    )
+
+    result = WinboxCdbReader().read(path)
+
+    assert result.entries[0].group is None
 
 
 def test_writer_roundtrips_unmodified_file_byte_for_byte(tmp_path):
