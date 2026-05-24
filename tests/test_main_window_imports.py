@@ -90,42 +90,21 @@ def test_toolbar_import_actions_trigger_import_methods(monkeypatch, qtbot):
     assert calls == ["csv", "cdb"]
 
 
-def test_add_action_appends_entry(monkeypatch, qtbot):
-    class FakeEntryDialog:
-        def __init__(self, parent=None):
-            self.parent = parent
-
-        def exec(self):
-            return QDialog.DialogCode.Accepted
-
-        def entry(self):
-            return RouterEntry(name="Added", address="10.0.0.1", username="admin")
-
-    monkeypatch.setattr(main_window, "RouterEntryDialog", FakeEntryDialog)
-
+def test_toolbar_omits_manual_edit_and_duplicate_actions(qtbot):
     window = MainWindow()
     qtbot.addWidget(window)
 
-    window.add_entry()
-
-    assert window.table_model.rowCount() == 1
-    assert window.table_model.entries[0].name == "Added"
-
-
-def test_delete_action_removes_selected_entry(qtbot):
-    window = MainWindow()
-    qtbot.addWidget(window)
-    window.table_model.append_entries(
-        [
-            RouterEntry(name="Keep", address="10.0.0.1"),
-            RouterEntry(name="Delete", address="10.0.0.2"),
-        ]
-    )
-    window.table.selectRow(1)
-
-    window.delete_selected()
-
-    assert [entry.name for entry in window.table_model.entries] == ["Keep"]
+    assert list(window.actions) == [
+        "Import CSV",
+        "Import CDB",
+        "Save JSON",
+        "Load JSON",
+        "Export CSV",
+        "Export CDB",
+    ]
+    assert "Add" not in window.actions
+    assert "Delete" not in window.actions
+    assert "Duplicates" not in window.actions
 
 
 def test_save_and_load_json_actions(monkeypatch, tmp_path, qtbot):
@@ -172,32 +151,6 @@ def test_export_csv_action_writes_file(monkeypatch, tmp_path, qtbot):
     window.export_csv()
 
     assert "Exported,10.0.0.1,,,secret,," in csv_path.read_text(encoding="utf-8")
-
-
-def test_duplicates_action_opens_duplicate_dialog(monkeypatch, qtbot):
-    captured = {}
-
-    class FakeDuplicateDialog:
-        def __init__(self, groups):
-            captured["groups"] = groups
-
-        def exec(self):
-            captured["exec_called"] = True
-
-    monkeypatch.setattr(main_window, "DuplicateDialog", FakeDuplicateDialog)
-    window = MainWindow()
-    qtbot.addWidget(window)
-    window.table_model.append_entries(
-        [
-            RouterEntry(name="Core", address="10.0.0.1"),
-            RouterEntry(name="Core Copy", address="10.0.0.1"),
-        ]
-    )
-
-    window.review_duplicates()
-
-    assert captured["exec_called"] is True
-    assert captured["groups"]
 
 
 def test_export_cdb_action_writes_current_table_entries(monkeypatch, tmp_path, qtbot):

@@ -12,8 +12,6 @@ from PySide6.QtWidgets import (
 )
 
 from winbox_cdb_merger.gui.csv_mapping_dialog import CsvMappingDialog
-from winbox_cdb_merger.gui.duplicate_dialog import DuplicateDialog
-from winbox_cdb_merger.gui.router_entry_dialog import RouterEntryDialog
 from winbox_cdb_merger.gui.table_model import RouterTableModel
 from winbox_cdb_merger.exporters.csv_exporter import CsvExporter
 from winbox_cdb_merger.exporters.json_exporter import JsonProjectExporter
@@ -26,7 +24,6 @@ from winbox_cdb_merger.importers.winbox_cdb import (
     UnsupportedCdbError,
     WinboxCdbReader,
 )
-from winbox_cdb_merger.services.duplicate_detector import DuplicateDetector
 
 
 class MainWindow(QMainWindow):
@@ -45,9 +42,6 @@ class MainWindow(QMainWindow):
         action_specs = [
             ("Import CSV", self.import_csv),
             ("Import CDB", self.import_cdb),
-            ("Add", self.add_entry),
-            ("Delete", self.delete_selected),
-            ("Duplicates", self.review_duplicates),
             ("Save JSON", self.save_json),
             ("Load JSON", self.load_json),
             ("Export CSV", self.export_csv),
@@ -97,19 +91,6 @@ class MainWindow(QMainWindow):
 
         self.table_model.append_entries(result.entries)
         self._show_warnings("CDB Import", result.warnings)
-
-    def add_entry(self) -> None:
-        dialog = RouterEntryDialog(self)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.table_model.append_entries([dialog.entry()])
-
-    def delete_selected(self) -> None:
-        rows = [index.row() for index in self.table.selectionModel().selectedRows()]
-        self.table_model.remove_rows(rows)
-
-    def review_duplicates(self) -> None:
-        groups = DuplicateDetector().find_duplicates(self.table_model.entries)
-        DuplicateDialog(groups).exec()
 
     def save_json(self) -> None:
         filename, _ = QFileDialog.getSaveFileName(
