@@ -4,8 +4,8 @@ from winbox_cdb_merger.importers.csv_importer import CsvImporter
 def test_imports_csv_with_explicit_column_mapping(tmp_path):
     path = tmp_path / "routers.csv"
     path.write_text(
-        "Router,Host,Winbox Port,User,Group,Note\n"
-        "Core,192.168.88.1,8291,admin,Lab,main\n",
+        "Router,Host,Winbox Port,User,Password,Group,Note\n"
+        "Core,192.168.88.1,8291,admin,safe-password-placeholder,Lab,main\n",
         encoding="utf-8",
     )
 
@@ -16,6 +16,7 @@ def test_imports_csv_with_explicit_column_mapping(tmp_path):
             "address": "Host",
             "port": "Winbox Port",
             "username": "User",
+            "password": "Password",
             "group": "Group",
             "comment": "Note",
         },
@@ -27,6 +28,7 @@ def test_imports_csv_with_explicit_column_mapping(tmp_path):
     assert result.entries[0].address == "192.168.88.1"
     assert result.entries[0].port == 8291
     assert result.entries[0].username == "admin"
+    assert result.entries[0].password == "safe-password-placeholder"
     assert result.entries[0].group == "Lab"
     assert result.entries[0].comment == "main"
     assert result.entries[0].source_file == path

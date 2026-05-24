@@ -18,7 +18,7 @@ class MergeResult:
 
 
 class MergeService:
-    FIELDS = ("name", "address", "port", "username", "group", "comment")
+    FIELDS = ("name", "address", "port", "username", "password", "group", "comment")
 
     def merge(
         self,

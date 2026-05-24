@@ -6,7 +6,7 @@ from winbox_cdb_merger.models import RouterEntry
 
 
 class RouterTableModel(QAbstractTableModel):
-    HEADERS = ["Name", "Address", "Port", "Username", "Group", "Comment"]
+    HEADERS = ["Name", "Address", "Port", "Username", "Password", "Group", "Comment"]
 
     def __init__(self, entries: list[RouterEntry] | None = None) -> None:
         super().__init__()
@@ -49,6 +49,7 @@ class RouterTableModel(QAbstractTableModel):
             entry.address,
             entry.port or "",
             entry.username or "",
+            entry.password or "",
             entry.group or "",
             entry.comment or "",
         ]

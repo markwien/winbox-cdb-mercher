@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QComboBox, QDialog, QFormLayout
 
 
 class CsvMappingDialog(QDialog):
-    FIELDS = ["name", "address", "port", "username", "group", "comment"]
+    FIELDS = ["name", "address", "port", "username", "password", "group", "comment"]
 
     def __init__(self, headers: list[str]) -> None:
         super().__init__()

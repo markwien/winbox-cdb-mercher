@@ -11,6 +11,7 @@ class RouterEntry:
     address: str
     port: int | None = None
     username: str | None = None
+    password: str | None = None
     group: str | None = None
     comment: str | None = None
     source_file: Path | None = None
@@ -21,6 +22,7 @@ class RouterEntry:
             "address": self.address,
             "port": self.port,
             "username": self.username,
+            "password": self.password,
             "group": self.group,
             "comment": self.comment,
             "source_file": str(self.source_file) if self.source_file else None,
@@ -34,6 +36,7 @@ class RouterEntry:
             address=str(data.get("address") or ""),
             port=data.get("port"),
             username=data.get("username"),
+            password=data.get("password"),
             group=data.get("group"),
             comment=data.get("comment"),
             source_file=Path(source) if source else None,

@@ -9,6 +9,7 @@ def test_router_entry_serializes_to_plain_dict():
         address="192.168.88.1",
         port=8291,
         username="admin",
+        password="safe-password-placeholder",
         group="Lab",
         comment="main router",
         source_file=Path("/tmp/Addresses.cdb"),
@@ -19,6 +20,7 @@ def test_router_entry_serializes_to_plain_dict():
         "address": "192.168.88.1",
         "port": 8291,
         "username": "admin",
+        "password": "safe-password-placeholder",
         "group": "Lab",
         "comment": "main router",
         "source_file": "/tmp/Addresses.cdb",
@@ -32,6 +34,7 @@ def test_router_entry_restores_from_plain_dict():
             "address": "router.example.test",
             "port": None,
             "username": "mark",
+            "password": "safe-password-placeholder",
             "group": "WAN",
             "comment": None,
             "source_file": "/tmp/source.csv",
@@ -40,4 +43,5 @@ def test_router_entry_restores_from_plain_dict():
 
     assert entry.name == "Core"
     assert entry.address == "router.example.test"
+    assert entry.password == "safe-password-placeholder"
     assert entry.source_file == Path("/tmp/source.csv")

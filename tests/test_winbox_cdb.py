@@ -76,6 +76,7 @@ def test_reader_extracts_sanitized_router_fields(tmp_path):
     assert len(result.entries) == 1
     assert result.entries[0].address == "192.168.88.1"
     assert result.entries[0].username == "admin"
+    assert result.entries[0].password == "safe-password-placeholder"
     assert result.entries[0].name == "Core"
     assert result.records[0].raw.startswith(b"M2")
 
@@ -103,6 +104,7 @@ def test_reader_extracts_typed_string_router_fields(tmp_path):
         + typed_record(
             (0x0001, "router.example.test"),
             (0x0002, "mark"),
+            (0x0003, "safe-password-placeholder"),
             (0x0004, "Edge"),
             (0x0006, "<own>"),
         )
@@ -113,6 +115,7 @@ def test_reader_extracts_typed_string_router_fields(tmp_path):
     assert len(result.entries) == 1
     assert result.entries[0].address == "router.example.test"
     assert result.entries[0].username == "mark"
+    assert result.entries[0].password == "safe-password-placeholder"
     assert result.entries[0].name == "Edge"
     assert result.entries[0].group == "<own>"
 

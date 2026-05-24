@@ -7,11 +7,14 @@ from winbox_cdb_merger.gui.export_validation_dialog import ExportValidationDialo
 
 
 def test_csv_mapping_dialog_defaults_matching_headers(qtbot):
-    dialog = CsvMappingDialog(["Name", "Address", "Port", "Username", "Group", "Comment"])
+    dialog = CsvMappingDialog(
+        ["Name", "Address", "Port", "Username", "Password", "Group", "Comment"]
+    )
 
     assert dialog.mapping()["name"] == "Name"
     assert dialog.mapping()["address"] == "Address"
     assert dialog.mapping()["port"] == "Port"
+    assert dialog.mapping()["password"] == "Password"
 
 
 def test_export_validation_dialog_keeps_messages(qtbot):

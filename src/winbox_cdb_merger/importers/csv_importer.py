@@ -41,6 +41,7 @@ class CsvImporter:
                         address=address,
                         port=port,
                         username=self._value(row, mapping, "username") or None,
+                        password=self._value(row, mapping, "password") or None,
                         group=self._value(row, mapping, "group") or None,
                         comment=self._value(row, mapping, "comment") or None,
                         source_file=path,

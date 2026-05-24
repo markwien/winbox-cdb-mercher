@@ -100,6 +100,7 @@ class WinboxCdbReader:
                 name=fields.get(self.FIELD_NAME, ""),
                 address=fields.get(self.FIELD_ADDRESS, ""),
                 username=fields.get(self.FIELD_USERNAME),
+                password=fields.get(self.FIELD_PASSWORD),
                 group=fields.get(self.FIELD_GROUP),
                 source_file=path,
             )
