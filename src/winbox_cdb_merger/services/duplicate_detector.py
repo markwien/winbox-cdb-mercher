@@ -17,14 +17,16 @@ class DuplicateDetector:
     def find_duplicates(self, entries: list[RouterEntry]) -> list[DuplicateGroup]:
         buckets: dict[tuple[str, str], list[RouterEntry]] = {}
         for entry in entries:
+            normalized_address = self._normalize_host(entry.address)
+            normalized_username = self._normalize_text(entry.username or "")
             values = {
-                "address": self._normalize_host(entry.address),
+                "address": normalized_address,
                 "name": self._normalize_text(entry.name),
-                "address_username": (
-                    f"{self._normalize_host(entry.address)}|"
-                    f"{self._normalize_text(entry.username or '')}"
-                ),
             }
+            if normalized_address and normalized_username:
+                values["address_username"] = (
+                    f"{normalized_address}|{normalized_username}"
+                )
             for reason, key in values.items():
                 if key.strip("|"):
                     buckets.setdefault((reason, key), []).append(entry)
