@@ -4,6 +4,7 @@ from winbox_cdb_merger.models.router_entry import RouterEntry
 
 
 def test_router_entry_serializes_to_plain_dict():
+    source_file = Path("/tmp/Addresses.cdb")
     entry = RouterEntry(
         name="Core",
         address="192.168.88.1",
@@ -12,7 +13,7 @@ def test_router_entry_serializes_to_plain_dict():
         password="safe-password-placeholder",
         group="Lab",
         comment="main router",
-        source_file=Path("/tmp/Addresses.cdb"),
+        source_file=source_file,
     )
 
     assert entry.to_dict() == {
@@ -23,7 +24,7 @@ def test_router_entry_serializes_to_plain_dict():
         "password": "safe-password-placeholder",
         "group": "Lab",
         "comment": "main router",
-        "source_file": "/tmp/Addresses.cdb",
+        "source_file": str(source_file),
     }
 
 
