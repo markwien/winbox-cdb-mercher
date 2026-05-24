@@ -1,4 +1,5 @@
 import getpass
+from collections import Counter
 from pathlib import Path
 
 from winbox_cdb_merger.services.backup_service import BackupService
@@ -18,6 +19,105 @@ def test_path_discovery_uses_environment_and_home_without_hardcoded_user(monkeyp
 
     assert expected in result.existing
     assert all("<user>" not in str(path) for path in result.candidates)
+
+
+def test_path_discovery_includes_localappdata_virtualstore_candidate(monkeypatch, tmp_path):
+    local_appdata = tmp_path / "neutral-local-appdata"
+    monkeypatch.setenv("LOCALAPPDATA", str(local_appdata))
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "neutral-home")
+
+    expected = (
+        local_appdata
+        / "VirtualStore"
+        / "Windows"
+        / "AppData"
+        / "MikroTik"
+        / "Winbox"
+        / "Addresses.cdb"
+    )
+
+    assert expected in PathDiscovery().candidate_paths()
+
+
+def test_path_discovery_includes_linux_native_candidate(monkeypatch, tmp_path):
+    home = tmp_path / "neutral-home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+    expected = home / ".local" / "share" / "MikroTik" / "WinBox" / "Addresses.cdb"
+
+    assert expected in PathDiscovery().candidate_paths()
+
+
+def test_path_discovery_includes_macos_native_candidate(monkeypatch, tmp_path):
+    home = tmp_path / "neutral-home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+    expected = (
+        home
+        / "Library"
+        / "Application Support"
+        / "MikroTik"
+        / "WinBox"
+        / "Addresses.cdb"
+    )
+
+    assert expected in PathDiscovery().candidate_paths()
+
+
+def test_path_discovery_expands_crossover_bottle_candidates(monkeypatch, tmp_path):
+    home = tmp_path / "neutral-home"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    expected = (
+        home
+        / "Library"
+        / "Application Support"
+        / "CrossOver"
+        / "Bottles"
+        / "Router Tools"
+        / "drive_c"
+        / "users"
+        / "crossover-user"
+        / "AppData"
+        / "Roaming"
+        / "MikroTik"
+        / "Winbox"
+        / "Addresses.cdb"
+    )
+    expected.parent.mkdir(parents=True)
+    expected.write_bytes(b"data")
+
+    assert expected in PathDiscovery().candidate_paths()
+
+
+def test_path_discovery_dedupes_candidates(monkeypatch, tmp_path):
+    local_appdata = tmp_path / "neutral-local-appdata"
+    appdata = local_appdata / "VirtualStore" / "Windows" / "AppData"
+    monkeypatch.setenv("APPDATA", str(appdata))
+    monkeypatch.setenv("LOCALAPPDATA", str(local_appdata))
+    monkeypatch.setattr(Path, "home", lambda: tmp_path / "neutral-home")
+
+    candidates = PathDiscovery().candidate_paths()
+    expected = appdata / "MikroTik" / "Winbox" / "Addresses.cdb"
+
+    assert expected in candidates
+    assert Counter(candidates)[expected] == 1
+
+
+def test_path_discovery_does_not_emit_known_hardcoded_users(monkeypatch, tmp_path):
+    home = tmp_path / "neutral-home"
+    appdata = tmp_path / "neutral-appdata"
+    local_appdata = tmp_path / "neutral-local-appdata"
+    monkeypatch.setattr(Path, "home", lambda: home)
+    monkeypatch.setenv("APPDATA", str(appdata))
+    monkeypatch.setenv("LOCALAPPDATA", str(local_appdata))
+    monkeypatch.setenv("USER", "neutral-user")
+    monkeypatch.setattr(getpass, "getuser", lambda: "neutral-getpass-user")
+
+    forbidden_parts = {"mark", "admin", "<user>"}
+
+    for candidate in PathDiscovery().candidate_paths():
+        assert forbidden_parts.isdisjoint(candidate.parts)
 
 
 def test_path_discovery_uses_home_directory_name_for_wine_user(monkeypatch, tmp_path):
