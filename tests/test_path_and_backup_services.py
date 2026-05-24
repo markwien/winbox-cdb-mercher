@@ -178,6 +178,21 @@ def test_backup_service_creates_timestamped_backup(tmp_path):
     assert backup.read_bytes() == b"original"
 
 
+def test_backup_service_avoids_same_second_name_collisions(tmp_path):
+    source = tmp_path / "Addresses.cdb"
+    service = BackupService(clock=lambda: "20260524-120000")
+
+    source.write_bytes(b"first")
+    first_backup = service.backup_existing(source)
+    source.write_bytes(b"second")
+    second_backup = service.backup_existing(source)
+
+    assert first_backup == tmp_path / "Addresses.cdb.20260524-120000.bak"
+    assert second_backup == tmp_path / "Addresses.cdb.20260524-120000.1.bak"
+    assert first_backup.read_bytes() == b"first"
+    assert second_backup.read_bytes() == b"second"
+
+
 def test_backup_service_returns_none_for_missing_path(tmp_path):
     missing = tmp_path / "Addresses.cdb"
 

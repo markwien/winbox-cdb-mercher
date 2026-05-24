@@ -160,6 +160,34 @@ def test_reader_warns_for_non_m2_records(tmp_path):
     assert result.warnings == ["Unsupported CDB record at offset 4: expected M2 marker"]
 
 
+def test_reader_preserves_non_m2_records_without_router_entries(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    body = b"ZZ" + b"\x01\x00\x08" + b"10.0.0.1" + b"\x04\x00\x04" + b"Edge"
+    original = MAGIC + raw_record(body)
+    path.write_bytes(original)
+    out = tmp_path / "out.cdb"
+
+    result = WinboxCdbReader().read(path)
+    WinboxCdbWriter().write_roundtrip(out, result)
+
+    assert result.entries == []
+    assert result.records[0].fields == {}
+    assert result.warnings == ["Unsupported CDB record at offset 4: expected M2 marker"]
+    assert out.read_bytes() == original
+
+
+def test_reader_warns_when_m2_record_has_no_recognized_router_fields(tmp_path):
+    path = tmp_path / "Addresses.cdb"
+    path.write_bytes(MAGIC + raw_record(b"M2\x34\x12\x0a" + b"diagnostic"))
+
+    result = WinboxCdbReader().read(path)
+
+    assert result.entries == []
+    assert result.records[0].fields == {0x1234: "diagnostic"}
+    assert any("Unknown CDB field 0x1234" in warning for warning in result.warnings)
+    assert any("has no recognized router fields" in warning for warning in result.warnings)
+
+
 def test_reader_warns_for_unknown_field_without_leaking_value(tmp_path):
     path = tmp_path / "Addresses.cdb"
     unknown_value = "safe-secret-placeholder"

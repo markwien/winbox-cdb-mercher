@@ -81,12 +81,12 @@ class WinboxCdbReader:
                 warnings.append(
                     f"Unsupported CDB record at offset {record_start}: expected M2 marker"
                 )
+                records.append(CdbRecord(raw=raw, fields={}))
+                continue
             parsed_fields = self._parse_fields(raw, record_start)
             fields = parsed_fields.fields
             warnings.extend(parsed_fields.warnings)
-            if raw.startswith(b"M2") and not any(
-                field_id in self.ROUTER_FIELD_IDS for field_id in fields
-            ):
+            if not any(field_id in self.ROUTER_FIELD_IDS for field_id in fields):
                 warnings.append(
                     f"CDB record at offset {record_start} has no recognized router fields"
                 )

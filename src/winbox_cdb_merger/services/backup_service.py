@@ -13,6 +13,18 @@ class BackupService:
     def backup_existing(self, path: Path) -> Path | None:
         if not path.exists():
             return None
-        backup_path = path.with_name(f"{path.name}.{self._clock()}.bak")
+        backup_path = self._available_backup_path(path, self._clock())
         shutil.copy2(path, backup_path)
         return backup_path
+
+    def _available_backup_path(self, path: Path, timestamp: str) -> Path:
+        backup_path = path.with_name(f"{path.name}.{timestamp}.bak")
+        if not backup_path.exists():
+            return backup_path
+
+        index = 1
+        while True:
+            backup_path = path.with_name(f"{path.name}.{timestamp}.{index}.bak")
+            if not backup_path.exists():
+                return backup_path
+            index += 1
