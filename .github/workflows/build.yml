@@ -1,0 +1,119 @@
+name: Build desktop artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            artifact_name: winbox-cdb-merger-windows
+            artifact_path: artifacts/winbox-cdb-merger-windows.zip
+          - name: macos
+            os: macos-latest
+            artifact_name: winbox-cdb-merger-macos
+            artifact_path: artifacts/winbox-cdb-merger-macos.dmg
+          - name: linux
+            os: ubuntu-latest
+            artifact_name: winbox-cdb-merger-linux
+            artifact_path: artifacts/winbox-cdb-merger-linux.tar.gz
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Linux Qt runtime libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libegl1 \
+            libgl1 \
+            libxkbcommon-x11-0 \
+            libxcb-cursor0 \
+            libxcb-icccm4 \
+            libxcb-image0 \
+            libxcb-keysyms1 \
+            libxcb-randr0 \
+            libxcb-render-util0 \
+            libxcb-shape0 \
+            libxcb-xinerama0
+
+      - name: Install project
+        run: python -m pip install -e ".[dev]"
+
+      - name: Run tests
+        shell: bash
+        run: QT_QPA_PLATFORM=offscreen python -m pytest -q
+
+      - name: Build Windows app
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\build\build-windows.ps1
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Compress-Archive -Path dist\winbox-cdb-merger -DestinationPath artifacts\winbox-cdb-merger-windows.zip -Force
+
+      - name: Build macOS app
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          bash build/build-macos.sh
+          mkdir -p artifacts
+          hdiutil create \
+            -volname "winbox-cdb-merger" \
+            -srcfolder "dist/winbox-cdb-merger.app" \
+            -ov \
+            -format UDZO \
+            "artifacts/winbox-cdb-merger-macos.dmg"
+
+      - name: Build Linux app
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          bash build/build-linux.sh
+          mkdir -p artifacts
+          tar -czf artifacts/winbox-cdb-merger-linux.tar.gz -C dist winbox-cdb-merger
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ matrix.artifact_path }}
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/**/*

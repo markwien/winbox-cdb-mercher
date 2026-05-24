@@ -143,3 +143,21 @@ Build helper scripts are present in `build/`:
 - `build/build-windows.ps1`
 
 They use PyInstaller for portable desktop builds.
+
+## GitHub Actions Builds
+
+The workflow `.github/workflows/build.yml` builds portable artifacts for all supported desktop platforms.
+
+It runs on:
+
+- manual `workflow_dispatch`
+- pushes to `develop`
+- tags matching `v*`
+
+Produced artifacts:
+
+- Windows: `winbox-cdb-merger-windows.zip`
+- macOS: `winbox-cdb-merger-macos.dmg`
+- Linux: `winbox-cdb-merger-linux.tar.gz`
+
+For versioned releases, push a tag such as `v0.1.0`. The workflow uploads all three platform artifacts to a GitHub Release.
