@@ -1,3 +1,4 @@
 $ErrorActionPreference = "Stop"
-python -m pip install -e ".[dev]"
-pyinstaller --noconfirm --windowed --name winbox-cdb-merger --collect-all PySide6 src/winbox_cdb_merger/__main__.py
+$PythonBin = if ($env:PYTHON) { $env:PYTHON } else { "python" }
+& $PythonBin -m pip install -e ".[dev]"
+& $PythonBin -m PyInstaller --noconfirm packaging/pyinstaller/winbox-cdb-merger.spec

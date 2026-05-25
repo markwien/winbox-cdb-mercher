@@ -144,6 +144,8 @@ Build helper scripts are present in `build/`:
 
 They use PyInstaller for portable desktop builds.
 
+The scripts use `packaging/pyinstaller/winbox-cdb-merger.spec` instead of `--collect-all PySide6`. The spec excludes large unused Qt modules such as WebEngine, QML/Quick, Multimedia, Charts, Bluetooth, PDF, 3D, and similar optional components. This keeps the portable artifacts noticeably smaller while preserving the Qt Widgets UI used by the app.
+
 ## GitHub Actions Builds
 
 The workflow `.github/workflows/build.yml` builds portable artifacts for all supported desktop platforms.

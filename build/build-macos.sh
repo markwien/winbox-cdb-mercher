@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-python -m pip install -e ".[dev]"
-pyinstaller --noconfirm --windowed --name winbox-cdb-merger --collect-all PySide6 src/winbox_cdb_merger/__main__.py
+PYTHON_BIN="${PYTHON:-python3.11}"
+"${PYTHON_BIN}" -m pip install -e ".[dev]"
+"${PYTHON_BIN}" -m PyInstaller --noconfirm packaging/pyinstaller/winbox-cdb-merger.spec
