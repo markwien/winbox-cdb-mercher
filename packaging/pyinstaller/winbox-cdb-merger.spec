@@ -58,6 +58,34 @@ excluded_modules = [
 ]
 
 
+excluded_binary_fragments = [
+    "PySide6/Qt6Network",
+    "PySide6/Qt6Pdf",
+    "PySide6/Qt6Qml",
+    "PySide6/Qt6QmlModels",
+    "PySide6/Qt6Quick",
+    "PySide6/Qt6VirtualKeyboard",
+    "PySide6/QtNetwork.pyd",
+    "PySide6/opengl32sw",
+    "PySide6/plugins/imageformats/",
+    "PySide6/plugins/platforms/qdirect2d",
+    "PySide6/plugins/tls/",
+    "PySide6/translations/",
+    "libcrypto-3",
+    "libssl-3",
+]
+
+
+def _without_excluded_fragments(toc):
+    kept = []
+    for entry in toc:
+        normalized_name = entry[0].replace("\\", "/")
+        if any(fragment in normalized_name for fragment in excluded_binary_fragments):
+            continue
+        kept.append(entry)
+    return kept
+
+
 a = Analysis(
     [str(ENTRYPOINT)],
     pathex=[str(ROOT / "src")],
@@ -71,6 +99,9 @@ a = Analysis(
     noarchive=False,
     optimize=2,
 )
+
+a.binaries = _without_excluded_fragments(a.binaries)
+a.datas = _without_excluded_fragments(a.datas)
 
 pyz = PYZ(a.pure)
 

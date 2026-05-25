@@ -32,6 +32,12 @@ def test_pyinstaller_spec_uses_smaller_pyside_bundle():
     assert "PySide6.QtQuick" in text
     assert "PySide6.QtMultimedia" in text
     assert "excluded_modules" in text
+    assert "excluded_binary_fragments" in text
+    assert "Qt6Quick" in text
+    assert "Qt6Qml" in text
+    assert "Qt6Pdf" in text
+    assert "opengl32sw" in text
+    assert "translations/" in text
     assert 'if sys.platform == "darwin"' in text
 
 
